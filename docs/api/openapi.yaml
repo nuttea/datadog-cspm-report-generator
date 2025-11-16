@@ -1,0 +1,418 @@
+openapi: 3.0.3
+info:
+  title: Datadog CSPM Report Generator API
+  description: |
+    Backend API for the Datadog CSPM Report Generator application.
+    
+    This API acts as a secure proxy between the frontend and Datadog's API,
+    protecting API keys from exposure in the browser while providing a clean
+    interface for fetching CSPM findings and generating security reports.
+    
+    ## Features
+    - Default API keys from environment variables
+    - Support for custom API keys per request
+    - Multi-region support (US1, US3, US5, EU1, AP1, GOV)
+    - Rate limiting protection
+    - Input validation
+    - Security headers
+    
+    ## Authentication
+    API keys are passed in request bodies, not headers. The backend can use
+    default keys from environment variables, or clients can provide their own.
+    
+    ## Rate Limiting
+    - **API Endpoints:** 50 requests per 15 minutes per IP
+    - **General Endpoints:** 100 requests per 15 minutes per IP
+    
+    Rate limit information is returned in response headers:
+    - `RateLimit-Limit`: Maximum requests allowed
+    - `RateLimit-Remaining`: Remaining requests
+    - `RateLimit-Reset`: Time when limit resets (Unix timestamp)
+    
+  version: 1.0.0
+  contact:
+    name: Platform Engineering Team
+    url: https://github.com/your-org/datadog-cspm-report-generator
+  license:
+    name: Private
+    
+servers:
+  - url: http://localhost:3002
+    description: Local development server
+  - url: https://datadog-cspm-report-generator-api.platform-engineering-demo.dev
+    description: Production server (Cloud Run)
+
+tags:
+  - name: Health
+    description: Health check endpoints
+  - name: Findings
+    description: CSPM findings endpoints
+  - name: Keys
+    description: API key testing endpoints
+
+paths:
+  /health:
+    get:
+      summary: Health Check
+      description: Returns the health status of the API server
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: '2025-11-15T10:30:00.000Z'
+                  hasDefaultKeys:
+                    type: boolean
+                    description: Whether default API keys are configured
+                    example: true
+
+  /api/findings:
+    post:
+      summary: Fetch CSPM Findings
+      description: |
+        Fetches Cloud Security Posture Management findings from Datadog.
+        
+        This endpoint proxies requests to Datadog's `/api/v2/posture_management/findings`
+        endpoint, handling authentication and pagination.
+        
+        **Rate Limit:** 50 requests per 15 minutes
+      tags:
+        - Findings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                region:
+                  type: string
+                  enum: [us1, us3, us5, eu1, ap1, gov]
+                  default: us1
+                  description: Datadog region
+                  example: us1
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  default: 1000
+                  description: Maximum number of findings to fetch
+                  example: 1000
+                apiKey:
+                  type: string
+                  minLength: 32
+                  maxLength: 128
+                  description: Optional Datadog API key (uses default if not provided)
+                  example: 'your-datadog-api-key-here-32chars-min'
+                appKey:
+                  type: string
+                  minLength: 32
+                  maxLength: 128
+                  description: Optional Datadog Application key (uses default if not provided)
+                  example: 'your-datadog-app-key-here-32chars-min'
+            examples:
+              withDefaultKeys:
+                summary: Using default keys
+                value:
+                  region: us1
+                  limit: 1000
+              withCustomKeys:
+                summary: Using custom keys
+                value:
+                  region: eu1
+                  limit: 500
+                  apiKey: 'custom-api-key-at-least-32-characters-long'
+                  appKey: 'custom-app-key-at-least-32-characters-long'
+      responses:
+        '200':
+          description: Successfully fetched findings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Finding'
+                  meta:
+                    type: object
+                    properties:
+                      page:
+                        type: object
+                        properties:
+                          total_filtered_count:
+                            type: integer
+                            example: 1234
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/findings/count:
+    post:
+      summary: Get Findings Count
+      description: |
+        Retrieves only the total count of findings without fetching all data.
+        Useful for pagination and displaying totals.
+        
+        **Rate Limit:** 50 requests per 15 minutes
+      tags:
+        - Findings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                region:
+                  type: string
+                  enum: [us1, us3, us5, eu1, ap1, gov]
+                  default: us1
+                  example: us1
+                apiKey:
+                  type: string
+                  minLength: 32
+                  maxLength: 128
+                appKey:
+                  type: string
+                  minLength: 32
+                  maxLength: 128
+      responses:
+        '200':
+          description: Successfully retrieved count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalCount:
+                    type: integer
+                    example: 1234
+                  region:
+                    type: string
+                    example: us1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/test-keys:
+    post:
+      summary: Test API Keys
+      description: |
+        Tests if the provided API keys are valid by making a minimal
+        request to Datadog.
+        
+        **Rate Limit:** 50 requests per 15 minutes
+      tags:
+        - Keys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                region:
+                  type: string
+                  enum: [us1, us3, us5, eu1, ap1, gov]
+                  default: us1
+                apiKey:
+                  type: string
+                  minLength: 32
+                  maxLength: 128
+                appKey:
+                  type: string
+                  minLength: 32
+                  maxLength: 128
+      responses:
+        '200':
+          description: Key test result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                    description: Whether the keys are valid
+                    example: true
+                  status:
+                    type: integer
+                    description: HTTP status from Datadog API
+                    example: 200
+                  usingDefaultKeys:
+                    type: boolean
+                    description: Whether default keys were used
+                    example: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+components:
+  schemas:
+    Finding:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 'abc-123-def-456'
+        type:
+          type: string
+          example: 'finding'
+        attributes:
+          type: object
+          properties:
+            rule:
+              type: object
+              properties:
+                id:
+                  type: string
+                  example: 'def-000-3tk'
+                name:
+                  type: string
+                  example: 'S3 Bucket Public Access'
+            resource:
+              type: string
+              example: 'arn:aws:s3:::my-bucket'
+            resource_type:
+              type: string
+              example: 'aws_s3_bucket'
+            status:
+              type: string
+              enum: [high, medium, low, info]
+              example: 'high'
+            tags:
+              type: array
+              items:
+                type: string
+              example: ['framework:cis-aws-1.2.0', 'env:production']
+            
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: 'Validation error'
+        message:
+          type: string
+          example: 'Invalid request parameters'
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                example: 'region'
+              message:
+                type: string
+                example: 'Region must be one of: us1, us3, us5, eu1, ap1, gov'
+
+  responses:
+    BadRequest:
+      description: Bad Request - Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            validationError:
+              summary: Validation error
+              value:
+                error: 'Validation error'
+                message: 'Invalid request parameters'
+                details:
+                  - field: 'region'
+                    message: 'Region must be one of: us1, us3, us5, eu1, ap1, gov'
+            missingKeys:
+              summary: Missing API keys
+              value:
+                error: 'Missing API keys'
+                message: 'Please provide API keys or configure default keys in .env'
+                
+    Unauthorized:
+      description: Unauthorized - Invalid API keys
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: 'Datadog API error'
+            status: 401
+            message: 'Unauthorized'
+            details: 'Invalid API or Application key'
+            
+    TooManyRequests:
+      description: Too Many Requests - Rate limit exceeded
+      headers:
+        RateLimit-Limit:
+          schema:
+            type: integer
+          description: Maximum requests allowed
+        RateLimit-Remaining:
+          schema:
+            type: integer
+          description: Remaining requests in current window
+        RateLimit-Reset:
+          schema:
+            type: integer
+          description: Time when limit resets (Unix timestamp)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: 'Too many API requests'
+              message:
+                type: string
+                example: 'Please slow down your requests'
+              retryAfter:
+                type: string
+                example: '15 minutes'
+                
+    InternalServerError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: 'Internal server error'
+            message: 'An unexpected error occurred'
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: body
+      name: apiKey
+      description: Datadog API key (passed in request body)
+    
+    AppKeyAuth:
+      type: apiKey
+      in: body
+      name: appKey
+      description: Datadog Application key (passed in request body)
+
+security:
+  - ApiKeyAuth: []
+    AppKeyAuth: []
+

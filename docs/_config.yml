@@ -1,0 +1,116 @@
+# GitHub Pages Configuration
+# Datadog CSPM Report Generator Documentation
+
+# Theme
+theme: jekyll-theme-cayman
+title: Datadog CSPM Report Generator
+description: Generate professional security reports from Datadog CSPM findings
+show_downloads: false
+
+# Navigation
+navigation:
+  - title: Home
+    url: /
+  - title: Documentation
+    url: /docs/
+  - title: Getting Started
+    url: /docs/getting-started/
+  - title: Architecture
+    url: /docs/architecture/
+  - title: Testing
+    url: /docs/testing/
+
+# Plugins
+plugins:
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-readme-index
+  - jekyll-titles-from-headings
+  - jekyll-github-metadata
+
+# Relative Links
+relative_links:
+  enabled: true
+  collections: true
+
+# Optional Front Matter
+optional_front_matter:
+  remove_originals: true
+
+# Titles from Headings
+titles_from_headings:
+  enabled: true
+  strip_title: true
+  collections: true
+
+# Collections
+collections:
+  docs:
+    output: true
+    permalink: /docs/:path/
+
+# Defaults
+defaults:
+  - scope:
+      path: "docs"
+    values:
+      layout: "default"
+      nav_enabled: true
+
+# Markdown
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+  syntax_highlighter_opts:
+    block:
+      line_numbers: true
+
+# Excludes
+exclude:
+  - node_modules/
+  - package.json
+  - package-lock.json
+  - vite.config.ts
+  - tsconfig.json
+  - .env
+  - .env.*
+  - .gitignore
+  - .vscode/
+  - dist/
+  - assets/
+  - components/
+  - "*.tsx"
+  - "*.ts"
+  - "*.js"
+  - "*.jsx"
+
+# Includes
+include:
+  - docs/
+
+# Site Settings
+lang: en-US
+timezone: Asia/Bangkok
+
+# Social
+github_username: your-github-username
+repository: your-repo-name
+
+# Analytics (optional)
+# google_analytics: UA-XXXXXXXX-X
+
+# SEO
+tagline: Professional security reports from Datadog CSPM
+author: SCG JWD
+keywords: datadog, cspm, kspm, security, compliance, report, generator, cloud security, kubernetes
+
+# Logo (optional)
+# logo: /assets/logo.png
+
+# Color Scheme (Cayman theme customization)
+color_scheme: scg-jwd
+
+# Custom CSS (optional)
+# style: /assets/css/style.css
+

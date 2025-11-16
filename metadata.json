@@ -1,0 +1,5 @@
+{
+  "name": "Datadog CSPM Report Generator",
+  "description": "An application to fetch Cloud Security Posture Management (CSPM) findings from your Datadog account and generate a PDF report.",
+  "requestFramePermissions": []
+}

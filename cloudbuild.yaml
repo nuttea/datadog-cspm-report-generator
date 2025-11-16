@@ -1,0 +1,82 @@
+# Cloud Build configuration for Sidecar Architecture
+# Builds both nginx (main) and backend (sidecar) images
+
+steps:
+  # Install npm dependencies
+  - name: 'node:20'
+    entrypoint: npm
+    args: ['install']
+    id: 'npm-install'
+
+  # Build frontend assets
+  - name: 'node:20'
+    entrypoint: npm
+    args: ['run', 'build']
+    env:
+      - 'VITE_DD_RUM_APPLICATION_ID=${_VITE_DD_RUM_APPLICATION_ID}'
+      - 'VITE_DD_RUM_CLIENT_TOKEN=${_VITE_DD_RUM_CLIENT_TOKEN}'
+      - 'VITE_DD_SITE=${_VITE_DD_SITE}'
+      - 'VITE_DD_SERVICE=${_VITE_DD_SERVICE}'
+      - 'VITE_DD_ENV=${_VITE_DD_ENV}'
+      - 'VITE_DD_VERSION=${_VITE_DD_VERSION}'
+    id: 'npm-build'
+    waitFor: ['npm-install']
+
+  # Build nginx main container image (with RUM build args)
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '--target=nginx-main'
+      - '--build-arg=VITE_DD_RUM_APPLICATION_ID=${_VITE_DD_RUM_APPLICATION_ID}'
+      - '--build-arg=VITE_DD_RUM_CLIENT_TOKEN=${_VITE_DD_RUM_CLIENT_TOKEN}'
+      - '--build-arg=VITE_DD_SITE=${_VITE_DD_SITE}'
+      - '--build-arg=VITE_DD_SERVICE=${_VITE_DD_SERVICE}'
+      - '--build-arg=VITE_DD_ENV=${_VITE_DD_ENV}'
+      - '--build-arg=VITE_DD_VERSION=${_VITE_DD_VERSION}'
+      - '--tag=gcr.io/$PROJECT_ID/datadog-cspm-report-generator-nginx:latest'
+      - '--tag=gcr.io/$PROJECT_ID/datadog-cspm-report-generator-nginx:$BUILD_ID'
+      - '--file=Dockerfile'
+      - '.'
+    id: 'build-nginx'
+    waitFor: ['npm-build']
+
+  # Build backend sidecar image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '--target=backend-sidecar'
+      - '--tag=gcr.io/$PROJECT_ID/datadog-cspm-report-generator-backend:latest'
+      - '--tag=gcr.io/$PROJECT_ID/datadog-cspm-report-generator-backend:$BUILD_ID'
+      - '--file=Dockerfile'
+      - '.'
+    id: 'build-backend'
+
+  # Push nginx image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator-nginx:latest']
+    id: 'push-nginx'
+    waitFor: ['build-nginx']
+
+  # Push backend image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator-backend:latest']
+    id: 'push-backend'
+    waitFor: ['build-backend']
+
+images:
+  - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator-nginx:latest'
+  - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator-nginx:$BUILD_ID'
+  - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator-backend:latest'
+  - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator-backend:$BUILD_ID'
+
+timeout: '1200s'
+
+# Substitution variables (set via --substitutions flag)
+substitutions:
+  _VITE_DD_RUM_APPLICATION_ID: '5823923b-72b3-45cd-992e-293a404e64d1'
+  _VITE_DD_RUM_CLIENT_TOKEN: 'pub5c31987694f93e5ee9013fde51af3081'
+  _VITE_DD_SITE: 'datadoghq.com'
+  _VITE_DD_SERVICE: 'datadog-cspm-report-generator'
+  _VITE_DD_ENV: 'production'
+  _VITE_DD_VERSION: '1.0.1'
+

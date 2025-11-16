@@ -1,0 +1,80 @@
+✅ DEPLOYMENT CONFIGURATION COMPLETE
+
+Your deploy-cloud-run.sh script has been updated to include RUM!
+
+═══════════════════════════════════════════════════════════════
+
+WHAT WAS DONE:
+
+1. ✅ Updated deploy-cloud-run.sh to:
+   - Build frontend with RUM credentials
+   - Detect RUM configuration
+   - Show RUM status during deployment
+
+2. ✅ Updated src/services/datadog-rum.ts
+   - Added trackBfcacheViews: true option
+
+3. ✅ Created deployment guides:
+   - DEPLOY_NOW.md (quick start)
+   - RUM_DEPLOYMENT_READY.md (complete summary)
+
+4. ✅ Removed deploy-with-rum.sh (no longer needed)
+
+═══════════════════════════════════════════════════════════════
+
+YOUR RUM CREDENTIALS:
+
+Application ID: 5823923b-72b3-45cd-992e-293a404e64d1
+Client Token: pub5c31987694f93e5ee9013fde51af3081
+Environment: prod
+
+═══════════════════════════════════════════════════════════════
+
+TO DEPLOY NOW:
+
+# Option 1: Export variables
+export VITE_DD_RUM_APPLICATION_ID=5823923b-72b3-45cd-992e-293a404e64d1
+export VITE_DD_RUM_CLIENT_TOKEN=pub5c31987694f93e5ee9013fde51af3081
+export VITE_DD_ENV=prod
+./deploy-cloud-run.sh
+
+# Option 2: Add to .env file and deploy
+echo "VITE_DD_RUM_APPLICATION_ID=5823923b-72b3-45cd-992e-293a404e64d1" >> .env
+echo "VITE_DD_RUM_CLIENT_TOKEN=pub5c31987694f93e5ee9013fde51af3081" >> .env
+echo "VITE_DD_ENV=prod" >> .env
+./deploy-cloud-run.sh
+
+═══════════════════════════════════════════════════════════════
+
+WHAT THE SCRIPT DOES:
+
+1. Loads .env file
+2. Checks for RUM credentials ✨ NEW
+3. Builds frontend with RUM (npm run build) ✨ NEW
+4. Builds Docker containers
+5. Deploys to Cloud Run
+6. Shows RUM status ✨ NEW
+
+═══════════════════════════════════════════════════════════════
+
+AFTER DEPLOYMENT:
+
+1. Visit your Cloud Run URL
+2. Open browser console
+3. Look for: "Datadog RUM initialized successfully"
+4. Visit https://app.datadoghq.com/rum/sessions
+5. Filter by service: datadog-cspm-report-generator
+
+═══════════════════════════════════════════════════════════════
+
+DOCUMENTATION:
+
+- Quick Start: DEPLOY_NOW.md
+- Full Guide: DEPLOY_WITH_RUM.md
+- RUM Setup: docs/setup/DATADOG_RUM_SETUP.md
+- Summary: RUM_DEPLOYMENT_READY.md
+
+═══════════════════════════════════════════════════════════════
+
+READY TO DEPLOY? Run: ./deploy-cloud-run.sh
+

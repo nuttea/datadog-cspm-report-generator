@@ -1,0 +1,29 @@
+# Cloud Build configuration for Unified Service
+# Builds a single Docker image with both frontend and backend
+
+steps:
+  # Build the unified Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator:latest'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator:$BUILD_ID'
+      - '-f'
+      - 'Dockerfile.unified'
+      - '.'
+
+# Push the images to Google Container Registry
+images:
+  - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator:latest'
+  - 'gcr.io/$PROJECT_ID/datadog-cspm-report-generator:$BUILD_ID'
+
+# Build options
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'N1_HIGHCPU_8'
+
+# Timeout for the build
+timeout: '600s'
+
